@@ -1,0 +1,54 @@
+# ReelSync Studio
+
+ReelSync Studio is a native Mac editor that matches your footage to the cuts and audio of a reference video. It runs locally. Select a reference, add clips or a folder, then generate and preview three edits.
+
+**v1 is a source release.** You can build the app on your Mac with the commands below. The build creates a locally signed app in `build/`. You need FFmpeg and FFprobe installed to use it.
+
+## Build on a Mac
+
+The app targets macOS 14 or later on Apple silicon and Intel. The automated checks run on macOS 15 using Xcode 16.4. Use a recent version of Apple's Command Line Tools or Xcode.
+
+1. Open **Terminal**. If you need Apple's command line tools, run `xcode-select --install` and let the installation finish.
+2. Install the video tools for your Mac. Check **Apple menu → About This Mac** for the chip or processor.
+
+   | Mac | Install the package manager | Run in Terminal |
+   | --- | --- | --- |
+   | Apple silicon (M-series) | [Homebrew](https://brew.sh/) | `brew install ffmpeg` |
+   | Intel | [MacPorts](https://www.macports.org/install.php) for your macOS version | `sudo port install ffmpeg7` |
+
+   The build checks for FFmpeg, FFprobe and the libx264 encoder. It looks in `/opt/homebrew/bin`, `/usr/local/bin` and `/opt/local/bin` in that order. MacPorts can supply `ffmpeg7` and `ffprobe7`. A previous FFmpeg installation in an earlier directory takes priority.
+
+3. Download the [source ZIP from Releases](https://github.com/akpahari03/reelsync-studio/releases) and unzip it. In Terminal, type `cd ` with a space, drag the extracted folder into the window and press Return. Run these commands from the folder containing `build.sh`.
+
+   ```bash
+   bash build.sh
+   open "build/ReelSync Studio.app"
+   ```
+
+   You can also use `git clone https://github.com/akpahari03/reelsync-studio.git` and `cd reelsync-studio` to work from the repository. Use `git switch --detach v1.0.0` to return to the first release.
+
+## Create a reel
+
+1. Choose a local reference video. The app analyzes visual cuts and audio onsets. The waveform shows estimated beat markers. Use **Edit cuts** to correct any missed or extra cuts.
+2. Add your clips or a folder. The app ranks candidate moments by sharpness, exposure and motion. It can reuse different parts of one clip and avoids overlapping selections and visually similar frames. For more variety, use several clips with ample footage.
+3. Click **Generate 3 Variations**. The default output is an H.264 MP4 with the reference aspect ratio, a 1080-pixel short edge and the reference audio. The app uses the reference frame rate and hard cuts. It tries VideoToolbox first and falls back to libx264.
+4. Preview the variations and use **Export** to save one or all of them. Changing the footage, cuts or preferences clears the previews. Export your favorites before closing the project.
+
+**Project → Save Template** stores cut positions, preferences and the absolute path of the reference video. Keep the reference in place. A template can reveal local filenames, so review it before sharing.
+
+## Input limits and troubleshooting
+
+- Use regular local files. Supported extensions include MP4, MOV, M4V, MKV, AVI, WebM, HEVC, MTS, M2TS, MPG and MPEG. Preview playback also depends on macOS codec support.
+- References can run up to five minutes with 300 shots. Each source clip can run up to 30 minutes, with up to 200 clips and one hour of source footage in a project. Videos must fit within 8192 pixels on either axis, 33,554,432 pixels per frame and a 4:1 aspect ratio.
+- The app uses temporary disk space for previews. Cancel a render with **Cancel**. If a clip is too short or there is too little distinct footage, add more clips or adjust the reuse settings.
+- If the build reports missing tools, confirm the installation above and check for another FFmpeg installation taking priority. Intel builds use `x86_64`. On Apple silicon, use a native Terminal session.
+
+## Development
+
+Run `bash Tests/run.sh` after installing the dependencies. The test generates temporary videos and an audio test signal. It checks the cut positions, distinct selections, frame counts, AAC packets, silent portrait output and rejection of invalid inputs. No personal footage is needed.
+
+The SwiftUI interface is in `Interface.swift` and `TimelineView.swift`. `Studio.swift` manages projects and previews. `LocalFiles.swift` validates imports and templates. `Media.swift` runs FFmpeg and FFprobe, `Analysis.swift` detects cuts and audio events, and `Editing.swift` selects and renders the shots.
+
+## License
+
+ReelSync Studio's source is available under the [MIT license](LICENSE). [FFmpeg](https://ffmpeg.org/legal.html) and its codecs are separate dependencies with their own licenses. They are installed separately by the user.

@@ -1,0 +1,48 @@
+name: macOS build and export
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.arch }} on macOS 15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check processor
+        run: test "$(uname -m)" = "${{ matrix.arch }}"
+      - name: Install FFmpeg on Apple silicon
+        if: matrix.arch == 'arm64'
+        run: brew install ffmpeg
+      - name: Install FFmpeg on Intel
+        if: matrix.arch == 'x86_64'
+        run: |
+          set -euo pipefail
+          pkg="$RUNNER_TEMP/MacPorts.pkg"
+          curl --fail --location --retry 3 --output "$pkg" \
+            https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg
+          echo "87b2e87ed7adc4aca947b42eb7ff991614cc0edfccb486237f2bbc75f28aae63  $pkg" | shasum -a 256 -c
+          sudo installer -pkg "$pkg" -target /
+          sudo /opt/local/bin/port -N install ffmpeg7
+      - name: Build and verify the app
+        run: |
+          bash build.sh
+          test "$(lipo -archs 'build/ReelSync Studio.app/Contents/MacOS/ReelSync')" = "${{ matrix.arch }}"
+      - name: Test local inputs, cuts, audio and exports
+        run: bash Tests/run.sh
