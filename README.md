@@ -1,6 +1,8 @@
-# ReelSync Studio
+# ReelSync Studio v2
 
 ReelSync Studio is a native Mac editor that matches your footage to the cuts and audio of a reference video. It runs locally. Select a reference, add clips or a folder, then generate and preview three edits.
+
+**New in v2** · Replace individual shots, lock your choices during regeneration, and save projects with all variations and imported footage. [Install v2](#install-on-a-mac) · [v2.0.0 release](https://github.com/akpahari03/reelsync-studio/releases/tag/v2.0.0) · [v1.0.0 release](https://github.com/akpahari03/reelsync-studio/releases/tag/v1.0.0)
 
 ## See ReelSync in action
 
@@ -19,7 +21,7 @@ See how ReelSync turns six sample clips into three edits that follow the same te
 
 ## Install on a Mac
 
-On macOS 14 or later, open **Terminal** and paste these commands. The [installer](install.sh) builds ReelSync Studio from source, puts it in your personal Applications folder and opens it.
+On macOS 14 or later, open **Terminal** and paste this command. The [installer](install.sh) builds v2 from source, installs it as `~/Applications/ReelSync Studio v2.app` and opens it. You can keep v1 installed alongside it.
 
 ```bash
 installer=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/akpahari03/reelsync-studio/main/install.sh -o "$installer" && bash "$installer"
@@ -27,7 +29,7 @@ installer=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/akpahari03/r
 
 The script reuses tools you already have. If needed, it starts Apple's Command Line Tools installer and installs FFmpeg and FFprobe using Homebrew on Apple silicon or MacPorts on Intel and macOS 14. Approve the macOS prompts and enter your administrator password if asked. The first build can take several minutes.
 
-The standalone script downloads and verifies the `v1.0.0` source archive. If you already have the current repository, run `bash install.sh` from its folder to build that copy. Running the installer again opens an existing installation. To install a different version, first move the existing app out of `~/Applications`.
+The standalone installer downloads the v2.0.0 build sources from GitHub Releases and checks their SHA-256 digest before building. If you already have the repository, run `bash install.sh` in its folder to build that copy. Running the installer again opens your existing v2 installation. To rebuild v2, first move the existing v2 app out of `~/Applications`.
 
 ## Build manually
 
@@ -43,7 +45,7 @@ For a local build in `build/`, use a recent version of Apple's Command Line Tool
 
    The build checks for FFmpeg, FFprobe and the libx264 encoder. It looks in `/opt/homebrew/bin`, `/usr/local/bin` and `/opt/local/bin` in that order. MacPorts can supply `ffmpeg7` and `ffprobe7`. A previous FFmpeg installation in an earlier directory takes priority.
 
-3. Download the [source ZIP from Releases](https://github.com/akpahari03/reelsync-studio/releases) and unzip it. In Terminal, type `cd ` with a space, drag the extracted folder into the window and press Return. Run these commands from the folder containing `build.sh`.
+3. Download the [v2.0.0 source ZIP](https://github.com/akpahari03/reelsync-studio/archive/refs/tags/v2.0.0.zip) and unzip it. In Terminal, type `cd ` with a space, drag the extracted folder into the window and press Return. Run these commands from the folder containing `build.sh`.
 
    ```bash
    bash build.sh
@@ -67,7 +69,7 @@ Manual replacements lock automatically. Click the lock to let **Regenerate** cha
 
 **Project → Save Project** saves the reference and source paths, cut positions, preferences, all shot choices and your last position in a `.reelsync` file. **Open Project** also reads v1 templates. If media has moved, choose the new location when prompted. After an unexpected quit, you can recover a local draft.
 
-**Save Portable Copy** creates a separate `.reelsync` folder containing the project and copies of the original videos. Move the entire folder and select it in **Open Project**. The standalone installer downloads v1.0.0. To build v2, use `bash build.sh` in the v2 checkout or run its local installer.
+**Save Portable Copy** creates a separate `.reelsync` folder containing the project and copies of the original videos. Move the entire folder and select it in **Open Project**.
 
 ## Input limits and troubleshooting
 

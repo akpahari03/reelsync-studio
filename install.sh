@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run with bash install.sh. The standalone download builds the verified v1.0.0 source.
+# Run with bash install.sh. The standalone download builds the verified v2.0.0 source.
 set -euo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 umask 077
@@ -20,10 +20,10 @@ if [[ $(sysctl -n sysctl.proc_translated 2>/dev/null || true) == 1 ]]; then
 fi
 
 # Never overwrite an existing application or build in the user's Downloads directory.
-app="$HOME/Applications/ReelSync Studio.app"
+app="$HOME/Applications/ReelSync Studio v2.app"
 if [[ -e "$app" || -L "$app" ]]; then
     [[ -d "$app" && ! -L "$app" ]] &&
-        [[ $(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist" 2>/dev/null) == local.reelsync.studio ]] &&
+        [[ $(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist" 2>/dev/null) == local.reelsync.studio.v2 ]] &&
         codesign --verify --strict "$app" 2>/dev/null ||
         die "The destination is already in use. Move the existing item aside and try again."
     installed=1
@@ -105,12 +105,12 @@ if ! has_media_tools; then
 fi
 
 if [[ $installed == 1 ]]; then
-    echo "ReelSync Studio is already installed. Opening it."
+    echo "ReelSync Studio v2 is already installed. Opening it."
     open "$app"
     exit 0
 fi
 
-echo "Building ReelSync Studio..."
+echo "Building ReelSync Studio v2..."
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 if [[ -f "$source_dir/build.sh" && -f "$source_dir/Info.plist" && -f "$source_dir/Interface.swift" ]]; then
     mkdir "$tmp/source"
@@ -118,10 +118,9 @@ if [[ -f "$source_dir/build.sh" && -f "$source_dir/Info.plist" && -f "$source_di
     mkdir "$tmp/source/Resources"
     cp "$source_dir/Resources/ReelSync.icns" "$tmp/source/Resources/"
 else
-    download "https://github.com/akpahari03/reelsync-studio/archive/refs/tags/v1.0.0.zip" \
-        "$tmp/source.zip" d2ebd1d057296d791aa395761e2354f887273094a821f3b9a73687103f1a0177
+    download "https://github.com/akpahari03/reelsync-studio/releases/download/v2.0.0/ReelSync-Studio-v2.0.0-build.zip" \
+        "$tmp/source.zip" 9a344d2fe2e04a64a7720555087b4f12fec6a6ca92eef607bbc2c4b2c6ac41ba
     unzip -q "$tmp/source.zip" -d "$tmp"
-    mv "$tmp/reelsync-studio-1.0.0" "$tmp/source"
 fi
 /bin/bash "$tmp/source/build.sh"
 built="$tmp/source/build/ReelSync Studio.app"
