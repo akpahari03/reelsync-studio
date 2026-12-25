@@ -17,11 +17,21 @@ See how ReelSync turns six sample clips into three edits that follow the same te
 
 </details>
 
-**v1 is a source release.** You can build the app on your Mac with the commands below. The build creates a locally signed app in `build/`. You need FFmpeg and FFprobe installed to use it.
+## Install on a Mac
 
-## Build on a Mac
+On macOS 14 or later, open **Terminal** and paste these commands. The [installer](install.sh) builds ReelSync Studio from source, puts it in your personal Applications folder and opens it.
 
-The app targets macOS 14 or later on Apple silicon and Intel. The automated checks run on macOS 15 using Xcode 16.4. Use a recent version of Apple's Command Line Tools or Xcode.
+```bash
+installer=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/akpahari03/reelsync-studio/main/install.sh -o "$installer" && bash "$installer"
+```
+
+The script reuses tools you already have. If needed, it starts Apple's Command Line Tools installer and installs FFmpeg and FFprobe using Homebrew on Apple silicon or MacPorts on Intel and macOS 14. Approve the macOS prompts and enter your administrator password if asked. The first build can take several minutes.
+
+The standalone script downloads and verifies the `v1.0.0` source archive. If you already have the current repository, run `bash install.sh` from its folder to build that copy. Running the installer again opens an existing installation. To install a different version, first move the existing app out of `~/Applications`.
+
+## Build manually
+
+For a local build in `build/`, use a recent version of Apple's Command Line Tools or Xcode. The automated checks run on macOS 15 using Xcode 16.4 on Apple silicon and Intel.
 
 1. Open **Terminal**. If you need Apple's command line tools, run `xcode-select --install` and let the installation finish.
 2. Install the video tools for your Mac. Check **Apple menu → About This Mac** for the chip or processor.
