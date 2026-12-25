@@ -41,7 +41,55 @@ import Foundation
         let result = try vertical.render { _, _ in }
         let output = try Video(result[0].url)
         try check(output.audio == nil && output.width == 720 && output.height == 1280, "Silent portrait export failed")
+        try verifyProject(root: root, planner: planner, results: results)
         print("Passed: six shots, three distinct 1080p variations, unchanged AAC, and a silent portrait export.")
+    }
+
+    static func verifyProject(root: URL, planner: Planner, results: [Edit]) throws {
+        let original = results.map(\.shots)
+        let timeline = planner.timeline
+        let short = try Footage(root.appendingPathComponent("short.mp4"))
+        let sources = planner.sources + [short]
+        let editor = Planner(timeline: timeline, sources: sources, options: planner.options)
+        let picked = try editor.suggest(source: short.id, index: 0, variations: original)
+        try check(abs(picked.speed - 0.8) < 0.001, "Short clip was not slowed to fit")
+        let change = Replacement(index: 0, variation: 1, shot: picked, applyToAll: false)
+        let updated = try change.applying(to: original, options: planner.options, override: false)
+        try check(updated[0] == original[0] && updated[2] == original[2], "Changed an unrelated variation")
+        try check(updated[1][0].locked && updated[1].dropFirst() == original[1].dropFirst(), "Changed another shot")
+        let repeated = Replacement(index: 0, variation: 0, shot: original[0][1], applyToAll: true)
+        try reject("unconfirmed repeated footage") { _ = try repeated.applying(to: original, options: planner.options, override: false) }
+        let all = try repeated.applying(to: original, options: planner.options, override: true)
+        try check(all.allSatisfy { $0[0].locked && $0[0].allowRepeat }, "Apply to all did not lock replacements")
+        let regenerated = try editor.plan(preserving: updated)
+        try check(regenerated[1][0] == updated[1][0], "Regeneration changed a locked excerpt")
+        let renderer = Renderer(planner: editor, destination: root.appendingPathComponent("replacement"))
+        let revised = try renderer.render(plans: updated, reusing: results, forceSoftware: true) { _, _ in }
+        try check(try audioPackets(revised[1].url) == audioPackets(timeline.video.url), "Replacement changed the audio")
+        let project = Project(reference: ProjectMedia(timeline.video, id: UUID()),
+                              clips: sources.map { ProjectMedia($0.video, id: $0.id) },
+                              cuts: timeline.boundaries, fps: timeline.video.fps, options: planner.options,
+                              variations: updated, selected: 2, position: 1.25)
+        let linked = root.appendingPathComponent("linked.reelsync")
+        let portable = root.appendingPathComponent("portable.reelsync")
+        try project.save(to: linked)
+        try check(try Project.read(linked) == project, "Linked project changed during save")
+        try project.save(to: portable, portable: true)
+        let moved = root.appendingPathComponent("moved.reelsync")
+        let fm = FileManager.default
+        try fm.moveItem(at: portable, to: moved)
+        let relocated = root.appendingPathComponent("relocated.mp4")
+        try fm.moveItem(at: short.video.url, to: relocated)
+        var reopened = try Project.read(linked)
+        try check(reopened.missing.map(\.id) == [short.id], "Missing media was not detected")
+        try reopened.relink(short.id, to: relocated)
+        try check(reopened.missing.isEmpty && reopened.variations == updated, "Relinking lost the edit")
+        let copy = try Project.read(moved)
+        try check(copy.missing.isEmpty && copy.variations == updated && copy.selected == 2 && copy.position == 1.25,
+                  "Portable project did not preserve the edit")
+        let legacy = try Project.read(root.appendingPathComponent("legacy.reelsync"))
+        try check(legacy.clips.isEmpty && legacy.cuts == [0, 90], "v1 template failed")
+        print("Passed: replacement, slow motion, duplicate override, locks, project round trip and relinking.")
     }
 
     static func audioPackets(_ url: URL) throws -> Data {
@@ -62,6 +110,7 @@ import Foundation
     static func validateInputs(_ root: URL, _ reference: URL, _ options: Preferences) throws {
         let path = root.appendingPathComponent("test.reelsync")
         let valid = Template(reference: reference, cuts: [0, 90], fps: 30, options: options)
+        try JSONEncoder().encode(valid).write(to: root.appendingPathComponent("legacy.reelsync"))
         try JSONEncoder().encode(valid).write(to: path)
         try check(try Template.read(path).reference == reference, "Template failed to round-trip")
         let remote = Template(reference: URL(string: "https://example.invalid/movie.mp4")!, cuts: [0, 90], fps: 30, options: options)

@@ -20,8 +20,14 @@ private let line = Color.white.opacity(0.10)
         .commands {
             CommandGroup(replacing:.newItem) {
                 Button("New Project",action:studio.newProject).keyboardShortcut("n")
-                Button("Open Template…",action:studio.openTemplate).keyboardShortcut("o")
-                Button("Save Template…",action:studio.saveTemplate).keyboardShortcut("s").disabled(studio.timeline == nil)
+                Button("Open Project…") { studio.openProject() }.keyboardShortcut("o")
+                Button("Save Project…") { studio.saveProject() }.keyboardShortcut("s").disabled(studio.timeline == nil || studio.busy)
+                Button("Save As…") { studio.saveProject(saveAs: true) }.keyboardShortcut("s", modifiers: [.command, .shift]).disabled(studio.timeline == nil || studio.busy)
+                Button("Save Portable Copy…") { studio.saveProject(portable: true) }.disabled(studio.timeline == nil || studio.busy)
+            }
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo", action: studio.undo).keyboardShortcut("z").disabled(studio.undoStack.isEmpty || studio.busy || studio.replacement != nil)
+                Button("Redo", action: studio.redo).keyboardShortcut("z", modifiers: [.command, .shift]).disabled(studio.redoStack.isEmpty || studio.busy || studio.replacement != nil)
             }
             CommandMenu("Edit Reel") {
                 Button("Choose Reference…",action:studio.chooseReference)
@@ -65,6 +71,10 @@ struct Workspace: View {
         .alert("ReelSync Studio",isPresented:Binding(get:{studio.error != nil},set:{ if !$0 { studio.error = nil } })) {
             Button("OK") { studio.error = nil }
         } message: { Text(studio.error ?? "") }
+        .onAppear { studio.recoverIfNeeded() }
+        .sheet(item: $studio.replacement) { picker in
+            ReplacementSheet(studio: studio, picker: picker)
+        }
         .sheet(isPresented:$state.showCuts) {
             if let timeline = studio.timeline { CutEditor(studio:studio,timeline:timeline) }
         }
@@ -76,10 +86,14 @@ struct Workspace: View {
             Text("ReelSync").font(.system(size:20,weight:.bold,design:.rounded))
             Text("Studio").foregroundStyle(.secondary).font(.system(size:19,weight:.medium,design:.rounded)).padding(.leading,-6)
             Spacer()
+            Button(action: studio.undo) { Image(systemName: "arrow.uturn.backward") }.disabled(studio.undoStack.isEmpty).help("Undo")
+            Button(action: studio.redo) { Image(systemName: "arrow.uturn.forward") }.disabled(studio.redoStack.isEmpty).help("Redo")
             Menu {
                 Button("New Project",action:studio.newProject)
-                Button("Open Template…",action:studio.openTemplate)
-                Button("Save Template…",action:studio.saveTemplate).disabled(studio.timeline == nil)
+                Button("Open Project…") { studio.openProject() }
+                Button("Save Project…") { studio.saveProject() }.disabled(studio.timeline == nil)
+                Button("Save As…") { studio.saveProject(saveAs: true) }.disabled(studio.timeline == nil)
+                Button("Save Portable Copy…") { studio.saveProject(portable: true) }.disabled(studio.timeline == nil)
             } label: { Label("Project",systemImage:"folder") }
             .fixedSize()
             Button { state.preferences.toggle() } label: { Label("Preferences",systemImage:"slider.horizontal.3") }
@@ -173,7 +187,7 @@ struct Library: View {
                 if let clip = studio.reference {
                     VStack(alignment:.leading,spacing:8) {
                         Thumbnail(image:clip.thumbnail).frame(height:132)
-                        Text(clip.id.lastPathComponent).lineLimit(1).truncationMode(.middle).fontWeight(.medium)
+                        Text(clip.name).lineLimit(1).truncationMode(.middle).fontWeight(.medium)
                         Text("\(clip.video.width) × \(clip.video.height)   ·   \(String(format:"%.2f",clip.video.duration)) s")
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -205,7 +219,7 @@ struct Library: View {
                             HStack(spacing:10) {
                                 Thumbnail(image:clip.thumbnail).frame(width:62,height:40)
                                 VStack(alignment:.leading,spacing:4) {
-                                    Text(clip.id.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                                    Text(clip.name).lineLimit(1).truncationMode(.middle)
                                     Text(String(format:"%.2f s",clip.video.duration)).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer(minLength:0)

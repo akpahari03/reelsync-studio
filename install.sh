@@ -114,7 +114,7 @@ echo "Building ReelSync Studio..."
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 if [[ -f "$source_dir/build.sh" && -f "$source_dir/Info.plist" && -f "$source_dir/Interface.swift" ]]; then
     mkdir "$tmp/source"
-    cp "$source_dir"/{build.sh,Info.plist,Analysis.swift,Editing.swift,Interface.swift,LocalFiles.swift,Media.swift,Studio.swift,TimelineView.swift} "$tmp/source/"
+    cp "$source_dir"/{build.sh,Info.plist,Analysis.swift,Editing.swift,Interface.swift,LocalFiles.swift,Media.swift,Planner.swift,Project.swift,ShotPicker.swift,Studio.swift,TimelineView.swift} "$tmp/source/"
     mkdir "$tmp/source/Resources"
     cp "$source_dir/Resources/ReelSync.icns" "$tmp/source/Resources/"
 else

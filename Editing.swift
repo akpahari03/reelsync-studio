@@ -41,11 +41,13 @@ struct Moment {
 }
 
 struct Footage {
+    let id: UUID
     static let rate = 12
     let video: Video
     let moments: [Moment]
 
-    init(_ url: URL) throws {
+    init(_ url: URL, id: UUID = UUID()) throws {
+        self.id = id
         video = try Video(url)
         var samples = [Moment]()
         try video.scan(fps: String(Self.rate)) { samples.append(Moment($0)) }
@@ -54,101 +56,30 @@ struct Footage {
     }
 }
 
-struct Shot {
-    let source: Int
-    let start: Double
+struct Shot: Codable, Equatable {
+    let source: UUID
+    var start: Double
     let frames: Int
     let duration: Double
-    let fingerprint: [UInt8]
-    var end: Double { start + duration }
+    var fingerprint: [UInt8]
+    var speed = 1.0
+    var locked = false
+    var allowRepeat = false
+    var end: Double { start + duration * speed }
 
     func repeats(_ other: Shot) -> Bool {
         if source == other.source && start < other.end - 0.00001 && end > other.start + 0.00001 {
             return true
         }
+        guard !fingerprint.isEmpty, fingerprint.count == other.fingerprint.count else { return false }
         let difference = zip(fingerprint, other.fingerprint).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
         return difference < fingerprint.count * 2
     }
 }
 
 struct Edit {
-    let shots: [Shot]
+    var shots: [Shot]
     let url: URL
-}
-
-struct Planner {
-    let timeline: Timeline
-    let sources: [Footage]
-    let options: Preferences
-
-    func select(previous: [[Shot]]) throws -> [Shot] {
-        guard timeline.count <= Timeline.maxShots, timeline.count > 0, !sources.isEmpty,
-              sources.count <= 200, sources.reduce(0.0, { $0 + $1.video.duration }) <= 3600 else {
-            throw StudioError("Use up to 200 clips, one hour of footage and 300 shots.")
-        }
-        var selected = [Shot]()
-        var usage = [Int](repeating: 0, count: sources.count)
-        let rate = Double(Footage.rate)
-        for index in 0..<timeline.count {
-            try Task.checkCancellation()
-            let frames = timeline.boundaries[index+1] - timeline.boundaries[index]
-            let duration = timeline.time(frames)
-            let position = timeline.time(timeline.boundaries[index])
-            let accent = zip(timeline.audio.onsets, timeline.audio.strengths)
-                .filter { abs($0.0 - position) < 0.05 }.map { $0.1 }.max() ?? 0
-            var best: (Double, Shot)?
-            for (id, source) in sources.enumerated() {
-                if !options.reuse && usage[id] > 0 { continue }
-                let limit = source.video.duration - duration
-                if limit < -0.00001 { continue }
-                let moments = source.moments
-                for offset in 0...min(moments.count-1, Int(max(0, limit) * rate)) {
-                    if offset.isMultiple(of: 128) { try Task.checkCancellation() }
-                    let start = Double(offset) / rate
-                    let stop = min(moments.count, offset + max(1, Int(ceil(duration * rate))))
-                    let segment = moments[offset..<stop]
-                    let shot = Shot(source: id, start: start, frames: frames, duration: duration,
-                                    fingerprint: moments[(offset + stop - 1)/2].fingerprint)
-                    let detail = segment.reduce(0.0) { $0 + $1.quality } / Double(segment.count)
-                    let motion = segment.dropFirst().reduce(0.0) { $0 + $1.motion } / Double(segment.count)
-                    let movement = min(1, motion / 18) - max(0, motion - 32) / 45
-                    let quality = options.intelligent ? detail + movement * (0.15 + accent * 0.15) : 0
-                    let reused = previous.filter { $0[index].source == id }.count
-                    let adjacent = selected.last?.source == id ? 3.0 : 0
-                    let score = quality + Double.random(in: 0...0.18) - Double(usage[id]) * 0.12
-                        - Double(reused) * 0.45 - adjacent
-                    if let best, best.0 >= score { continue }
-                    if options.preventDuplicates && selected.contains(where: shot.repeats) { continue }
-                    best = (score, shot)
-                }
-            }
-            guard let shot = best?.1 else {
-                throw StudioError("Shot \(index + 1) needs \(String(format: "%.2f", duration)) s of fresh footage. Add more clips or adjust reuse and duplicate prevention.")
-            }
-            selected.append(shot)
-            usage[shot.source] += 1
-        }
-        return selected
-    }
-
-    func plan() throws -> [[Shot]] {
-        var plans = [[Shot]]()
-        for _ in 0..<options.variations {
-            var result: [Shot]?
-            for _ in 0..<4 {
-                let candidate = try select(previous: plans)
-                if !plans.contains(where: { old in
-                    zip(old, candidate).allSatisfy { $0.source == $1.source && abs($0.start - $1.start) < 0.001 }
-                }) {
-                    result = candidate
-                    break
-                }
-            }
-            guard let result else { throw StudioError("Add more footage to create distinct variations.") }
-            plans.append(result)
-        }
-        return plans
-    }
 }
 
 struct Renderer {
@@ -157,11 +88,13 @@ struct Renderer {
     private let media = Media.shared
     private let fm = FileManager.default
 
-    func render(forceSoftware: Bool = false, progress: (Int,Int) -> Void) throws -> [Edit] {
+    func render(plans: [[Shot]]? = nil, reusing previous: [Edit] = [], forceSoftware: Bool = false,
+                progress: (Int,Int) -> Void) throws -> [Edit] {
         let timeline = planner.timeline
         let options = planner.options
         let (width, height) = options.dimensions(timeline.video)
-        let variants = try planner.plan()
+        let variants = try plans ?? planner.plan()
+        let sources = Dictionary(uniqueKeysWithValues: planner.sources.map { ($0.id, $0.video) })
         let useSound = options.preserveAudio && timeline.video.audio != nil
         let rate = timeline.video.rate
         guard width <= 8192, height <= 8192, width * height <= 33554432 else {
@@ -174,10 +107,17 @@ struct Renderer {
         var hardware = !forceSoftware
         let total = timeline.count * variants.count
         for (variant, shots) in variants.enumerated() {
+            try Task.checkCancellation()
             let folder = destination.appendingPathComponent(UUID().uuidString)
             try fm.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             defer { try? fm.removeItem(at: folder) }
             let result = destination.appendingPathComponent("ReelSync - Variation \(variant + 1).mp4")
+            if previous.indices.contains(variant), previous[variant].shots == shots {
+                try fm.linkItem(at: previous[variant].url, to: result)
+                edits.append(Edit(shots: shots, url: result))
+                progress((variant + 1) * timeline.count, total)
+                continue
+            }
             var manifest = ""
             var index = 0
             while index < shots.count {
@@ -185,9 +125,14 @@ struct Renderer {
                 let shot = shots[index]
                 let name = "part-\(index).mp4"
                 let path = folder.appendingPathComponent(name).path
-                let source = planner.sources[shot.source].video
+                guard let source = sources[shot.source], shot.frames > 0, shot.start >= 0,
+                      shot.speed > 0, shot.speed <= 1, shot.end <= source.duration + 0.001 else {
+                    throw StudioError("A source clip is missing or too short for shot \(index + 1).")
+                }
+                let timing = shot.speed == 1 ? "" : "setpts=(PTS-STARTPTS)/\(shot.speed),"
+                let videoFilter = timing + filter
                 let input = Media.inputOptions + ["-ss",String(shot.start),"-i",source.url.path,"-map","0:V:0","-an",
-                             "-vf",filter,"-frames:v",String(shot.frames),"-bf","0","-g","10000","-sc_threshold","0","-video_track_timescale","120000"]
+                             "-vf",videoFilter,"-frames:v",String(shot.frames),"-bf","0","-g","10000","-sc_threshold","0","-video_track_timescale","120000"]
                 if hardware {
                     do {
                         _ = try media.run(input + ["-c:v","h264_videotoolbox","-b:v",options.resolution == 1080 ? "18M" : "45M",path])

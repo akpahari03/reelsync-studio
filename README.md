@@ -59,7 +59,15 @@ For a local build in `build/`, use a recent version of Apple's Command Line Tool
 3. Click **Generate 3 Variations**. The default output is an H.264 MP4 with the reference aspect ratio, a 1080-pixel short edge and the reference audio. The app uses the reference frame rate and hard cuts. It tries VideoToolbox first and falls back to libx264.
 4. Preview the variations and use **Export** to save one or all of them. Changing the footage, cuts or preferences clears the previews. Export your favorites before closing the project.
 
-**Project → Save Template** stores cut positions, preferences and the absolute path of the reference video. Keep the reference in place. A template can reveal local filenames, so review it before sharing.
+## Edit shots and save projects in v2
+
+Select a variation and click a shot on the timeline. Choose **Replace clip**, select imported footage, then preview the suggested excerpt. Adjust the start time or use the offered slow motion for a short clip. **Apply to all variations** uses the same excerpt in every version. Confirm any repeated footage you want to keep.
+
+Manual replacements lock automatically. Click the lock to let **Regenerate** change the shot again. Use ⌘Z and ⇧⌘Z to undo and redo shot edits.
+
+**Project → Save Project** saves the reference and source paths, cut positions, preferences, all shot choices and your last position in a `.reelsync` file. **Open Project** also reads v1 templates. If media has moved, choose the new location when prompted. After an unexpected quit, you can recover a local draft.
+
+**Save Portable Copy** creates a separate `.reelsync` folder containing the project and copies of the original videos. Move the entire folder and select it in **Open Project**. The standalone installer downloads v1.0.0. To build v2, use `bash build.sh` in the v2 checkout or run its local installer.
 
 ## Input limits and troubleshooting
 

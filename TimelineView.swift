@@ -18,13 +18,22 @@ struct TimelineView: View {
                 Text(String(format:"%.3f–%.3f s",start,end)).monospacedDigit().foregroundStyle(.secondary)
                 if studio.selected > 0 {
                     let shot = studio.edits[studio.selected - 1].shots[index]
-                    Text(studio.clips[shot.source].id.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                    Text(studio.clips.first { $0.uid == shot.source }?.name ?? "Missing clip").lineLimit(1).truncationMode(.middle)
                     Text(String(format:"@ %.2f s",shot.start)).foregroundStyle(.secondary)
+                    if shot.speed < 1 { Text("\(Int((shot.speed * 100).rounded()))%").foregroundStyle(.orange) }
+                    Spacer()
+                    Button { studio.toggleLock(index) } label: {
+                        Image(systemName: shot.locked ? "lock.fill" : "lock.open")
+                    }.help(shot.locked ? "Unlock for regeneration" : "Keep this shot when regenerating")
+                    Button("Replace clip") { studio.chooseReplacement(index: index) }
+                } else {
+                    Spacer()
+                    Button("Edit cuts") { showCuts = true }
                 }
-                Spacer()
-                Button("Edit cuts") { showCuts = true }.disabled(!studio.edits.isEmpty && studio.selected != 0)
+
             }
             GeometryReader { proxy in
+                let current = studio.selected > 0 ? studio.edits[studio.selected - 1].shots : []
                 Canvas { context,size in
                     let width = size.width
                     let height = size.height
@@ -49,6 +58,10 @@ struct TimelineView: View {
                         let rect = CGRect(x:start,y:height-21,width:max(1,end-start-1),height:20)
                         let shade = shot == index ? 0.90 : (shot % 2 == 0 ? 0.32 : 0.18)
                         context.fill(Path(roundedRect:rect,cornerRadius:3),with:.color(Color.mint.opacity(shade)))
+                        if current.indices.contains(shot) && current[shot].locked {
+                            context.fill(Path(CGRect(x: rect.minX + 1, y: rect.minY, width: max(1, rect.width - 2), height: 2)),
+                                         with: .color(.white))
+                        }
                         if rect.width > 13 {
                             let label = Text(String(shot+1)).font(.system(size:rect.width > 19 ? 10 : 8,weight:.medium))
                                 .foregroundColor(shot == index ? .black : .white)
