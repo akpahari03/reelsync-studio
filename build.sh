@@ -62,7 +62,7 @@ if [[ -L "$target" || ( -e "$target" && ! -f "$target/Contents/MacOS/ReelSync" )
     exit 1
 fi
 if [[ -d "$target" ]]; then
-    if ! codesign --verify --strict "$target" || [[ "$(plutil -extract CFBundleIdentifier raw "$target/Contents/Info.plist")" != local.reelsync.studio ]]; then
+    if ! codesign --verify --strict "$target" || [[ "$(plutil -extract CFBundleIdentifier raw "$target/Contents/Info.plist")" != local.reelsync.studio.v2 ]]; then
         echo "Move the existing app out of the build directory before rebuilding." >&2
         exit 1
     fi
