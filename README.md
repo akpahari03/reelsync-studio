@@ -4,11 +4,18 @@ ReelSync Studio is a native Mac editor that matches your footage to the cuts and
 
 ## See ReelSync in action
 
-[**Watch the 24-second demo**](docs/reelsync-demo.mp4) · Silent video with captions
+[**Watch the 24-second demo**](https://cdn.jsdelivr.net/gh/akpahari03/reelsync-studio@c3027d00e92290bf6c65da7b2c3f1d7165ff354f/docs/reelsync-demo.mp4) · [Download MP4](https://github.com/akpahari03/reelsync-studio/raw/refs/heads/main/docs/reelsync-demo.mp4) · Silent video with captions
 
 See how ReelSync turns six sample clips into three edits that follow the same ten shots in an eight-second reference. The demo uses generated mountain biking footage.
 
-[![ReelSync Studio on macOS showing six imported clips, a ten-shot timeline and the second of three variations](docs/reelsync-studio.jpg)](docs/reelsync-demo.mp4)
+[![ReelSync Studio on macOS showing six imported clips, a ten-shot timeline and the second of three variations](docs/reelsync-studio.jpg)](https://cdn.jsdelivr.net/gh/akpahari03/reelsync-studio@c3027d00e92290bf6c65da7b2c3f1d7165ff354f/docs/reelsync-demo.mp4)
+
+<details>
+<summary>Play the demo in this README</summary>
+
+![ReelSync imports clips, matches the reference cuts, previews three variations and offers MP4 export.](docs/reelsync-demo.webp)
+
+</details>
 
 **v1 is a source release.** You can build the app on your Mac with the commands below. The build creates a locally signed app in `build/`. You need FFmpeg and FFprobe installed to use it.
 
