@@ -2,6 +2,14 @@
 
 ReelSync Studio is a native Mac editor that matches your footage to the cuts and audio of a reference video. It runs locally. Select a reference, add clips or a folder, then generate and preview three edits.
 
+## See ReelSync in action
+
+[**Watch the 24-second demo**](docs/reelsync-demo.mp4) · Silent video with captions
+
+See how ReelSync turns six sample clips into three edits that follow the same ten shots in an eight-second reference. The demo uses generated mountain biking footage.
+
+[![ReelSync Studio on macOS showing six imported clips, a ten-shot timeline and the second of three variations](docs/reelsync-studio.jpg)](docs/reelsync-demo.mp4)
+
 **v1 is a source release.** You can build the app on your Mac with the commands below. The build creates a locally signed app in `build/`. You need FFmpeg and FFprobe installed to use it.
 
 ## Build on a Mac
