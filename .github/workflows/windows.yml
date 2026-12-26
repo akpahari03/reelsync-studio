@@ -1,0 +1,59 @@
+name: Windows build and export
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Install FFmpeg
+        run: |
+          choco install ffmpeg -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check, test and build
+        run: |
+          node --check ui/app.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go vet ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go test -v ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go build -trimpath -ldflags "-s -w -H=windowsgui" -o "ReelSync Studio.exe" .
+      - name: Verify local desktop launch
+        run: |
+          $app = Start-Process -FilePath ".\ReelSync Studio.exe" -PassThru
+          try {
+            $url = $null
+            for ($i = 0; $i -lt 30 -and !$url; $i++) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "Desktop process exited early" }
+              $edge = Get-CimInstance Win32_Process -Filter "ParentProcessID=$($app.Id)" |
+                Where-Object { $_.Name -eq 'msedge.exe' }
+              if ($edge.CommandLine -match 'http://127\.0\.0\.1:\d+/[A-F0-9-]+/') {
+                $url = $Matches[0]
+              }
+            }
+            if (!$url) { throw "Edge did not launch" }
+            $page = Invoke-WebRequest -Uri $url -TimeoutSec 10
+            if ($page.Content -notmatch 'ReelSync Studio') { throw "Interface missing" }
+          } finally {
+            if (!$app.HasExited) { taskkill /PID $app.Id /T /F }
+          }
