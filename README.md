@@ -4,7 +4,7 @@ ReelSync Studio matches your footage to the cuts and audio of a reference video.
 
 **Windows 11 x64 preview** · [Download the ZIP](https://github.com/akpahari03/reelsync-studio/releases/download/v2.0.0-windows.1/ReelSync-Studio-Windows-x64.zip) · [Setup and build instructions](windows/README.md)
 
-Extract the ZIP and run **Install.cmd**. It installs FFmpeg if needed and launches ReelSync in a Microsoft Edge app window. The preview is unsigned and the Windows desktop launch still needs testing.
+Extract the ZIP and run **Install.cmd**. It installs FFmpeg if needed and launches ReelSync in a Microsoft Edge app window. The preview is unsigned. The [Windows build, export tests and desktop launch check](https://github.com/akpahari03/reelsync-studio/actions/runs/51985154847) passed on GitHub Actions.
 
 To move an edit between Windows and macOS, save a portable v2 project and copy the entire .reelsync folder.
 
