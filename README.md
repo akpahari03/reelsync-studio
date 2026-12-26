@@ -1,6 +1,12 @@
 # ReelSync Studio v2
 
-ReelSync Studio is a native Mac editor that matches your footage to the cuts and audio of a reference video. It runs locally. Select a reference, add clips or a folder, then generate and preview three edits.
+ReelSync Studio matches your footage to the cuts and audio of a reference video. It runs locally. Select a reference, add clips or a folder, then generate and preview three edits.
+
+**Windows 11 x64 preview** · [Download the ZIP](https://github.com/akpahari03/reelsync-studio/releases/download/v2.0.0-windows.1/ReelSync-Studio-Windows-x64.zip) · [Setup and build instructions](windows/README.md)
+
+Extract the ZIP and run **Install.cmd**. It installs FFmpeg if needed and launches ReelSync in a Microsoft Edge app window. The preview is unsigned and the Windows desktop launch still needs testing.
+
+To move an edit between Windows and macOS, save a portable v2 project and copy the entire .reelsync folder.
 
 **New in v2** · Replace individual shots, lock your choices during regeneration, and save projects with all variations and imported footage. [Install v2](#install-on-a-mac) · [v2.0.0 release](https://github.com/akpahari03/reelsync-studio/releases/tag/v2.0.0) · [v1.0.0 release](https://github.com/akpahari03/reelsync-studio/releases/tag/v1.0.0)
 

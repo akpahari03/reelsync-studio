@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReelSync Studio</title>
+<link rel="stylesheet" href="app.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+ <strong class="brand"><i class="mark"></i>ReelSync Studio</strong>
+ <button data-op="reference">New reference</button>
+ <button data-op="open">Open</button>
+ <button data-op="portableOpen">Open portable</button>
+ <span class="spacer"></span>
+ <button data-op="undo" title="Ctrl+Z">Undo</button>
+ <button data-op="redo" title="Ctrl+Y">Redo</button>
+ <button data-op="save">Save</button>
+ <button data-op="portable">Save portable</button>
+ <button data-op="exportAll">Export all</button>
+ <button class="accent" data-op="export">Export MP4</button>
+</header>
+<main>
+ <aside>
+  <h2>Reference</h2>
+  <div id="reference"></div>
+  <div class="bar"><h2>Source clips</h2><span id="count"></span></div>
+  <div class="row"><button data-op="clips">+ Add clips</button><button data-op="folder">+ Folder</button></div>
+  <div id="clips"></div>
+ </aside>
+ <section class="workspace">
+  <div class="bar"><nav id="tabs"></nav><span id="info"></span></div>
+  <div class="stage">
+   <video id="preview" controls playsinline hidden></video>
+   <div id="welcome">
+    <i class="mark"></i>
+    <h1>Start with a reference video</h1>
+    <p>ReelSync finds the cuts and matches your clips to their timing.</p>
+    <button class="accent" data-op="reference">Choose reference</button>
+   </div>
+  </div>
+  <div class="bar">
+   <span id="clock">00:00.00</span>
+   <span class="spacer"></span>
+   <button id="cut">Add cut here</button>
+   <button id="uncut">Remove cut</button>
+   <button id="lock">Lock</button>
+   <button id="replace">Replace clip</button>
+  </div>
+  <div id="timeline">
+   <canvas id="wave" height="54"></canvas>
+   <div id="shots"></div>
+   <div id="cursor"></div>
+  </div>
+ </section>
+ <aside class="settings">
+  <h2>Editing settings</h2>
+  <label>Aspect ratio<select id="aspect"><option>Original</option><option>9:16</option><option>16:9</option></select></label>
+  <label>Resolution<select id="resolution"><option value="720">720p</option><option value="1080">1080p</option><option value="2160">4K</option></select></label>
+  <label>Variations<select id="variations"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <label class="check"><input id="preserveAudio" type="checkbox"> Keep reference audio</label>
+  <label class="check"><input id="intelligent" type="checkbox"> Smart moment selection</label>
+  <label class="check"><input id="reuse" type="checkbox"> Reuse clips</label>
+  <label class="check"><input id="preventDuplicates" type="checkbox"> Avoid repeated footage</label>
+  <button id="generate" class="accent" data-op="generate">Generate</button>
+  <div id="details"></div>
+ </aside>
+</main>
+<footer id="notice" role="status"></footer>
+<dialog id="picker">
+ <div class="bar"><h2 id="shotTitle"></h2><button id="close">Close</button></div>
+ <select id="source" aria-label="Source clip"></select>
+ <video id="sample" controls muted playsinline></video>
+ <label>Start time <span id="startTime"></span><input type="range" id="start" min="0" step=".001"></label>
+ <p id="speed"></p>
+ <label class="check"><input type="checkbox" id="all"> Apply to all variations</label>
+ <button class="accent" id="apply">Replace and lock</button>
+</dialog>
+<dialog id="wait"><h2 id="progress">Working…</h2><progress></progress><button id="cancel">Cancel</button></dialog>
+</body>
+</html>
